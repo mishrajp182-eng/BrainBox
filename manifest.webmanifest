@@ -1,0 +1,9 @@
+{
+  "name": "BrainBox Daily Puzzle Challenge",
+  "short_name": "BrainBox",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d1022",
+  "theme_color": "#101329",
+  "description": "Free daily brain puzzles."
+}
