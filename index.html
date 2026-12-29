@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#11142b">
-<title>BrainBox V3 — Think Sharp. Play Smart.</title>
+<title>BrainBox V5 — Think Sharp. Play Smart.</title>
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#0c1024;--panel:#171d3b;--panel2:#20284b;--text:#f5f6ff;--muted:#aab2d2;--accent:#a78bfa;--cyan:#65e6d1;--line:#30395f}
@@ -21,13 +21,30 @@ footer{text-align:center;color:#8992b4;font-size:12px;padding:24px 10px}
 </style>
 </head>
 <body>
-<header><div class="brand">🧠 Brain<span>Box</span> <small style="font-size:10px;color:#9da8d0">V3</small></div><nav><a href="#games">Games</a><a href="#rewards">Rewards</a><a href="#profile">Profile</a></nav></header>
+<header><div class="brand">🧠 Brain<span>Box</span> <small style="font-size:10px;color:#9da8d0">V5</small></div><nav><a href="#games">Games</a><a href="#rewards">Rewards</a><a href="#profile">Profile</a></nav></header>
 <main>
 <section class="hero">
 <div class="eyebrow">THINK SHARP · PLAY SMART</div><h1>Train your brain.<br>Beat your best.</h1>
 <p>Three quick brain games, daily practice and points. Play for fun — no cash stakes, no paid entry.</p>
 <div class="stats"><div class="stat"><b id="points">0</b><small>Total points</small></div><div class="stat"><b id="played">0</b><small>Games played</small></div><div class="stat"><b id="streak">0</b><small>Day streak</small></div></div>
 </section>
+
+<section class="card" id="account" style="margin-top:18px">
+ <div class="eyebrow">BRAINBOX ONLINE</div><h2>🔐 Player account</h2>
+ <p class="muted">Create an account or log in to publish your player name to the shared BrainBox directory.</p>
+ <div class="two">
+  <div><label class="muted" for="bbEmail">Email</label><input class="input" id="bbEmail" type="email" autocomplete="email" placeholder="you@example.com">
+   <label class="muted" for="bbPassword">Password</label><input class="input" id="bbPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters">
+   <div class="row"><button class="btn" id="bbSignup">Create account</button><button class="btn secondary" id="bbLogin">Log in</button></div><div class="feedback" id="bbAuthMsg"></div>
+  </div>
+  <div><div class="pill" id="bbConnection">Connecting to Supabase…</div><h3 id="bbUserTitle">Not logged in</h3><p class="muted" id="bbUserEmail">Log in to sync your player name.</p>
+   <label class="muted" for="bbDisplayName">Online player name</label><input class="input" id="bbDisplayName" maxlength="20" placeholder="Your player name">
+   <div class="row"><button class="btn" id="bbSaveName">Save online name</button><button class="btn secondary" id="bbLogout">Log out</button></div><div class="feedback" id="bbProfileMsg"></div>
+  </div>
+ </div>
+ <div class="notice">Your game points and progress remain saved on this device. Online score submission is intentionally disabled until server-verified scoring is installed, so the leaderboard cannot be manipulated from the browser.</div>
+</section>
+
 <h2 class="section-title" id="games">Choose your game</h2>
 <section class="games">
 <div class="card"><div class="game-icon">🧩</div><h3>Number Puzzle</h3><p>Find the missing number in a pattern.</p><button class="btn" onclick="startGame('number')">Play now</button></div>
@@ -45,7 +62,7 @@ footer{text-align:center;color:#8992b4;font-size:12px;padding:24px 10px}
 <div class="card" id="profile"><div class="eyebrow">PLAYER PROFILE</div><h2>👤 Your profile</h2><label class="muted" for="playerName">Display name</label><input class="input" id="playerName" maxlength="20" placeholder="Enter your name"><button class="btn" onclick="saveName()">Save profile</button><p class="muted" id="profileMsg">Your progress is saved on this device.</p></div>
 </section>
 <section class="card" style="margin-top:14px"><div class="eyebrow">PERSONAL BEST</div><h2>🏆 Your stats</h2><div class="list"><span>Best game score</span><b id="best">0</b></div><div class="list"><span>Total points earned</span><b id="total">0</b></div><div class="list"><span>Games completed</span><b id="completed">0</b></div></section>
-<section class="card" style="margin-top:14px"><div class="eyebrow">LEADERBOARD</div><h2>🌍 Top players</h2><p class="muted">Your device-only practice ranking (sample players shown).</p><div class="list"><span>🥇 BrainStar</span><b>980</b></div><div class="list"><span>🥈 PuzzlePro</span><b>850</b></div><div class="list"><span>🥉 MindMaster</span><b>720</b></div><div class="list"><span id="myRank">You</span><b id="myPoints">0</b></div><div class="notice">This is a local demo leaderboard, not a live global ranking. Real shared rankings and secure accounts will be added with a backend.</div></section>
+<section class="card" style="margin-top:14px" id="onlineLeaderboard"><div class="eyebrow">BRAINBOX COMMUNITY</div><h2>🌍 Online player directory</h2><p class="muted">Real registered players from your Supabase project. Scores will appear after secure score verification is enabled.</p><div id="bbLeaderboard" class="muted">Connecting…</div><div class="row" style="margin-top:12px"><button class="btn secondary" id="bbRefresh">Refresh players</button></div></section>
 <footer>© 2026 BrainBox · Think Sharp. Play Smart.</footer>
 </main>
 <script>
@@ -73,4 +90,55 @@ function nextQuestion(){if(round<4){round++;showQuestion()}else{data.points+=sco
 render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const SUPABASE_URL='https://xsrrmryhohpdhzcrgudt.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_RgdNhwk5dmuaS6V5fsW0fQ_n3qLGD9I';
+const sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const el=id=>document.getElementById(id); let currentUser=null;
+function msg(id,value){el(id).textContent=value}
+async function loadProfile(){
+ const {data:{user},error}=await sb.auth.getUser(); currentUser=error?null:user;
+ if(!currentUser){msg('bbUserTitle','Not logged in');msg('bbUserEmail','Log in to sync your player name.');el('bbDisplayName').value='';return;}
+ msg('bbUserTitle','Welcome to BrainBox');msg('bbUserEmail',currentUser.email||'Signed in');
+ const {data,error:profileError}=await sb.from('profiles').select('display_name').eq('id',currentUser.id).maybeSingle();
+ if(profileError){msg('bbProfileMsg',profileError.message);return;}
+ el('bbDisplayName').value=data?.display_name||currentUser.user_metadata?.display_name||'Player';
+}
+async function refreshPlayers(){
+ const box=el('bbLeaderboard');box.textContent='Loading registered players…';
+ const {data,error}=await sb.from('profiles').select('display_name,total_points,games_played,created_at').order('total_points',{ascending:false}).order('created_at',{ascending:true}).limit(50);
+ if(error){box.textContent='Could not load players: '+error.message;return;}
+ box.innerHTML='';if(!data?.length){box.textContent='No players yet. Create the first BrainBox account!';return;}
+ data.forEach((p,i)=>{const row=document.createElement('div');row.className='list';const name=document.createElement('span');const score=document.createElement('b');name.textContent=(i+1)+'. '+(p.display_name||'Player');score.textContent=(p.total_points||0)+' pts';row.append(name,score);box.appendChild(row);});
+}
+async function connect(){
+ try{const {error}=await sb.from('profiles').select('id').limit(1);if(error)throw error;msg('bbConnection','Supabase connected ✓');await loadProfile();await refreshPlayers();}
+ catch(e){msg('bbConnection','Connection needs setup');msg('bbAuthMsg','Supabase setup error: '+e.message+' (check that the profiles SQL was run).');el('bbLeaderboard').textContent='Database is not ready. Run the supplied schema.sql in Supabase SQL Editor.';}
+}
+el('bbSignup').addEventListener('click',async()=>{
+ const email=el('bbEmail').value.trim(),password=el('bbPassword').value;
+ if(!email||password.length<8){msg('bbAuthMsg','Enter a valid email and password with at least 8 characters.');return;}
+ const {data,error}=await sb.auth.signUp({email,password,options:{data:{display_name:(el('playerName').value.trim()||'Player')}}});
+ if(error){msg('bbAuthMsg',error.message);return;}
+ if(data.session){msg('bbAuthMsg','Account created and logged in.');await loadProfile();}else msg('bbAuthMsg','Account created. Check your email for the confirmation link, then log in.');
+ await refreshPlayers();
+});
+el('bbLogin').addEventListener('click',async()=>{
+ const {data,error}=await sb.auth.signInWithPassword({email:el('bbEmail').value.trim(),password:el('bbPassword').value});
+ if(error){msg('bbAuthMsg',error.message);return;}msg('bbAuthMsg','Login successful.');await loadProfile();await refreshPlayers();
+});
+el('bbSaveName').addEventListener('click',async()=>{
+ if(!currentUser){msg('bbProfileMsg','Please log in first.');return;}
+ const name=el('bbDisplayName').value.trim();if(!name||name.length>20){msg('bbProfileMsg','Enter a name between 1 and 20 characters.');return;}
+ const {error}=await sb.from('profiles').update({display_name:name}).eq('id',currentUser.id);
+ msg('bbProfileMsg',error?error.message:'Online player name saved ✓');if(!error){el('playerName').value=name;await refreshPlayers();}
+});
+el('bbLogout').addEventListener('click',async()=>{const {error}=await sb.auth.signOut();currentUser=null;msg('bbAuthMsg',error?'Logout error: '+error.message:'Logged out.');await loadProfile();});
+el('bbRefresh').addEventListener('click',refreshPlayers);
+sb.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;loadProfile();});
+connect();
+</script>
+
 </body></html>
